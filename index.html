@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>IntelliCalc | Smart Finance</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Variables de Diseño */
+:root {
+    --primary: #10b981;
+    --primary-hover: #059669;
+    --bg-light: #f8fafc;
+    --card-light: rgba(255, 255, 255, 0.9);
+    --text-light: #1e293b;
+    --bg-dark: #000000; /* Fondo Negro Sólido */
+    --card-dark: rgba(30, 41, 59, 0.8);
+    --text-dark: #f1f5f9;
+    --glass-border: rgba(255, 255, 255, 0.1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body { 
+    font-family: 'Inter', sans-serif; 
+    background: var(--bg-light); 
+    color: var(--text-light); 
+    transition: background 0.4s ease, color 0.4s ease;
+    min-height: 100vh;
+}
+
+body.dark {
+    background: var(--bg-dark);
+    color: var(--text-dark);
+}
+
+.mesh-bg {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at 0% 0%, #10b98122 0%, transparent 40%),
+                radial-gradient(circle at 100% 100%, #3b82f622 0%, transparent 40%);
+    z-index: -2;
+}
+
+.container { 
+    width: 95%; max-width: 1100px; margin: 0 auto; padding: 20px;
+    animation: fadeIn 0.8s ease-out;
+}
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+.card {
+    background: var(--card-light);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    margin-bottom: 25px;
+}
+
+.dark .card {
+    background: var(--card-dark);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+}
+
+.input-group { margin-bottom: 15px; }
+label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; opacity: 0.8; }
+
+input, select {
+    width: 100%; padding: 12px 16px; border-radius: 12px;
+    border: 2px solid #e2e8f0; background: white;
+    font-size: 15px; transition: all 0.3s;
+}
+
+.dark input, .dark select {
+    background: rgba(15, 23, 42, 0.6);
+    border-color: #334155; color: white;
+}
+
+input:focus, select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15);
+}
+
+button {
+    background: var(--primary); color: white; border: none;
+    padding: 14px 24px; border-radius: 12px; font-weight: 600;
+    cursor: pointer; transition: 0.3s; width: 100%;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+button:hover { background: var(--primary-hover); transform: translateY(-2px); }
+
+.btn-secondary { background: #64748b; margin-top: 10px; }
+.btn-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); margin-bottom: 10px;}
+.btn-outline:hover { background: var(--primary); color: white; }
+
+.grid-calc { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 25px; }
+@media (max-width: 850px) { .grid-calc { grid-template-columns: 1fr; } }
+
+.table-container { overflow-x: auto; border-radius: 12px; margin-top: 15px; }
+table { width: 100%; border-collapse: collapse; background: rgba(255,255,255,0.05); }
+th { background: var(--primary); color: white; padding: 15px; text-align: left; font-size: 14px; }
+td { padding: 15px; border-bottom: 1px solid rgba(0,0,0,0.05); }
+.dark td { border-bottom-color: rgba(255,255,255,0.05); }
+
+#loginScreen { min-height: 100vh; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+.auth-box { width: 100%; max-width: 400px; text-align: center; }
+
+.theme-switch { display: flex; align-items: center; gap: 10px; font-size: 20px; cursor: pointer; }
+
+.resultado {
+    background: rgba(16, 185, 129, 0.1); border-left: 4px solid var(--primary);
+    padding: 20px; border-radius: 12px; margin-top: 20px; font-size: 15px; line-height: 1.6;
+}
+
+.star {
+    position: absolute; background: white; border-radius: 50%;
+    pointer-events: none; opacity: 0.5; animation: twinkle var(--d) infinite;
+}
+@keyframes twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.8; } }
+</style>
+</head>
+<body class="dark">
+<div class="mesh-bg"></div>
+<div id="stars"></div>
+
+<div class="container" id="loginScreen">
+    <div class="card auth-box">
+        <h1 style="font-weight: 800; color: var(--primary); font-size: 2.5rem; margin-bottom: 10px;">IntelliCalc</h1>
+        <p style="margin-bottom: 30px; opacity: 0.7;">Gestión inteligente de precios y márgenes</p>
+        
+        <div id="authButtons">
+            <button class="btn-outline" onclick="mostrarLogin()">Iniciar Sesión</button>
+            <button class="btn-outline" onclick="mostrarRegistro()">Crear Cuenta</button>
+            <button onclick="accederInvitado()">Acceder como Invitado</button>
+        </div>
+
+        <div id="loginForm" style="display:none; margin-top:20px;">
+            <h3>Bienvenido de vuelta</h3>
+            <input type="text" id="loginUser" placeholder="Usuario">
+            <input type="password" id="loginPass" placeholder="Contraseña">
+            <button onclick="login()">Entrar al sistema</button>
+            <button class="btn-secondary" onclick="location.reload()">Volver</button>
+        </div>
+
+        <div id="registroForm" style="display:none; margin-top:20px;">
+            <h3>Registro de Usuario</h3>
+            <input type="text" id="regUser" placeholder="Nuevo Usuario">
+            <input type="password" id="regPass" placeholder="Nueva Contraseña">
+            <button onclick="registrar()">Crear Mi Cuenta</button>
+            <button class="btn-secondary" onclick="location.reload()">Volver</button>
+        </div>
+    </div>
+</div>
+
+<div class="container" id="calculatorScreen" style="display:none;">
+    <header style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 30px;">
+        <div>
+            <h2 style="font-weight: 800;">Dashboard <span style="color:var(--primary)">IntelliCalc</span></h2>
+        </div>
+        <div style="display:flex; gap: 20px; align-items: center;">
+            <label class="theme-switch">
+                <input type="checkbox" id="toggleDark" onchange="toggleDarkMode()" style="display:none;" checked>
+                <span id="themeIcon">☀️</span>
+            </label>
+            <button onclick="cerrarSesion()" style="width: auto; padding: 8px 15px; font-size: 13px; background: #ef4444;">Cerrar Sesión</button>
+        </div>
+    </header>
+
+    <div class="grid-calc">
+        <div class="card">
+            <h3>📊 Configuración de Costos</h3>
+            <div class="input-group">
+                <label>Nombre del Producto</label>
+                <input id="nombre" placeholder="Ej: Mouse Gamer Pro">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="input-group">
+                    <label>País de Venta</label>
+                    <select id="pais" onchange="actualizarPagos()">
+                        <option value="chile">🇨🇱 Chile</option>
+                        <option value="mexico">🇲🇽 México</option>
+                        <option value="argentina">🇦🇷 Argentina</option>
+                        <option value="usa">🇺🇸 USA</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Pasarela (Método Actual)</label>
+                    <select id="metodo"></select>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                <div class="input-group"><label>Costo Base</label><input id="producto" oninput="formatearMoneda(this)" placeholder="$ 0"></div>
+                <div class="input-group"><label>Envío</label><input id="envio" oninput="formatearMoneda(this)" placeholder="$ 0"></div>
+                <div class="input-group"><label>Embalaje</label><input id="embalaje" oninput="formatearMoneda(this)" placeholder="$ 0"></div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="input-group"><label>Margen Neto Deseado (%)</label><input id="margen" type="number" placeholder="30"></div>
+                <div class="input-group"><label>Descuento Promo (%)</label><input id="descuento" type="number" placeholder="0"></div>
+            </div>
+            <button onclick="calcular()" style="margin-top: 10px; font-size: 18px;">🚀 Calcular Precio Óptimo</button>
+            <div class="resultado" id="resultado" style="display:none;"></div>
+        </div>
+
+        <div class="card">
+            <h3>📦 Historial Guardado</h3>
+            <div class="table-container">
+                <table id="tablaProductos">
+                    <thead><tr><th>Producto</th><th>País</th><th>Precio</th><th>Ganancia</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div style="margin-top: 20px;">
+                <button class="btn-outline" onclick="guardarProducto()">💾 Guardar en mi Lista</button>
+                <button class="btn-secondary" style="background:#f43f5e" onclick="limpiarHistorial()">🗑️ Limpiar Todo</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let baseUsuarios = JSON.parse(localStorage.getItem('usuarios')) || {"admin":{password:"admin123",isAdmin:true,calculos:[]}};
+let usuarioActivo = null;
+let ultimoPrecio=0, ultimaGanancia=0, ultimaMoneda="";
+
+// Comisiones detalladas por tarjeta/método
+let metodosPorPais={
+    chile:[
+        {nombre:"Transferencia", com:0},
+        {nombre:"Webpay Débito (Redcompra)", com:0.0149},
+        {nombre:"Webpay Crédito", com:0.0295},
+        {nombre:"MercadoPago Débito/Dinero MP", com:0.032},
+        {nombre:"MercadoPago Crédito (1 pago)", com:0.0349}
+    ],
+    mexico:[
+        {nombre:"Transferencia", com:0},
+        {nombre:"MercadoPago", com:0.0395},
+        {nombre:"Stripe Débito", com:0.029},
+        {nombre:"Stripe Crédito", com:0.036}
+    ],
+    argentina:[
+        {nombre:"Transferencia", com:0},
+        {nombre:"Mercado Pago Débito", com:0.0339},
+        {nombre:"Mercado Pago Crédito", com:0.0639}
+    ],
+    usa:[
+        {nombre:"Bank Transfer", com:0},
+        {nombre:"Stripe", com:0.029},
+        {nombre:"PayPal", com:0.044}
+    ]
+};
+
+function guardarUsuarios(){localStorage.setItem('usuarios',JSON.stringify(baseUsuarios));}
+
+function mostrarLogin(){
+    document.getElementById("authButtons").style.display="none";
+    document.getElementById("loginForm").style.display="block";
+}
+function mostrarRegistro(){
+    document.getElementById("authButtons").style.display="none";
+    document.getElementById("registroForm").style.display="block";
+}
+
+function accederInvitado(){
+    usuarioActivo=null; 
+    document.getElementById("loginScreen").style.display="none"; 
+    document.getElementById("calculatorScreen").style.display="block"; 
+    cargarHistorial();
+}
+
+function registrar(){ 
+    const u=document.getElementById("regUser").value, p=document.getElementById("regPass").value;
+    if(!u||!p){alert("Completa los campos"); return;}
+    if(baseUsuarios[u]){alert("Usuario ya existe"); return;}
+    baseUsuarios[u]={password:p,isAdmin:false,calculos:[]}; 
+    guardarUsuarios(); 
+    // Auto-login al crear cuenta
+    usuarioActivo = u;
+    document.getElementById("loginScreen").style.display="none";
+    document.getElementById("calculatorScreen").style.display="block";
+    cargarHistorial();
+}
+
+function login(){
+    const u=document.getElementById("loginUser").value, p=document.getElementById("loginPass").value;
+    if(!baseUsuarios[u]||baseUsuarios[u].password!==p){alert("Datos incorrectos"); return;}
+    usuarioActivo=u;
+    document.getElementById("loginScreen").style.display="none";
+    document.getElementById("calculatorScreen").style.display="block";
+    cargarHistorial();
+}
+
+function cerrarSesion(){ location.reload(); }
+
+function toggleDarkMode(){
+    document.body.classList.toggle('dark');
+    const isDark = document.body.classList.contains('dark');
+    document.getElementById("themeIcon").innerText = isDark ? "☀️" : "🌙";
+}
+
+function crearEstrellas(){
+    const cont=document.getElementById("stars");
+    for(let i=0;i<50;i++){
+        let s=document.createElement("div");
+        s.className="star";
+        let size = Math.random()*3;
+        s.style.width=size+"px"; s.style.height=size+"px";
+        s.style.top=Math.random()*100+"vh"; s.style.left=Math.random()*100+"vw";
+        s.style.setProperty('--d', (2+Math.random()*4)+"s");
+        cont.appendChild(s);
+    }
+}
+crearEstrellas();
+
+function actualizarPagos(){
+    let pais=document.getElementById("pais").value; 
+    let metodo=document.getElementById("metodo"); 
+    metodo.innerHTML=""; 
+    metodosPorPais[pais].forEach(m=>{
+        metodo.innerHTML+=`<option value="${m.com}">${m.nombre} (${(m.com*100).toFixed(2)}%)</option>`;
+    });
+}
+actualizarPagos();
+
+function formatearMoneda(input){
+    let v=input.value.replace(/\D/g,'');
+    if(!v){input.value="";return;} 
+    input.value="$ "+Number(v).toLocaleString("es-CL");
+}
+
+function limpiarNumero(v){if(!v)return 0; return Number(v.replace(/[^0-9]/g,''));}
+
+function calcular(){
+    let p = limpiarNumero(document.getElementById("producto").value);
+    let e = limpiarNumero(document.getElementById("envio").value);
+    let em = limpiarNumero(document.getElementById("embalaje").value);
+    let m = limpiarNumero(document.getElementById("margen").value)/100;
+    let d = limpiarNumero(document.getElementById("descuento").value)/100;
+    let pais = document.getElementById("pais").value;
+    
+    if(!p || !m) { alert("Ingresa al menos costo y margen"); return; }
+
+    let iva = 0, moneda = "";
+    if(pais=="chile"){iva=0.19; moneda="CLP";}
+    if(pais=="mexico"){iva=0.16; moneda="MXN";}
+    if(pais=="argentina"){iva=0.21; moneda="ARS";}
+    if(pais=="usa"){iva=0; moneda="USD";}
+
+    let costoTotal = p + e + em;
+    let precioSinIVA = costoTotal / (1 - m);
+    let precioSugerido = precioSinIVA * (1 + iva);
+    
+    // Descuento sobre el precio final sugerido
+    let precioEfectivo = d > 0 ? precioSugerido * (1 - d) : precioSugerido;
+    
+    ultimoPrecio = precioSugerido.toFixed(0); 
+    ultimaMoneda = moneda;
+
+    document.getElementById("resultado").style.display = "block";
+    let texto = `<strong style="color:var(--primary); font-size:1.2rem;">Sugerencia de Venta: ${moneda} ${Number(ultimoPrecio).toLocaleString()}</strong><br>`;
+    
+    if(d > 0){
+        texto += `<span style="color:#fbbf24;">Precio con Descuento (${d*100}%): ${moneda} ${Number(precioEfectivo.toFixed(0)).toLocaleString()}</span><br>`;
+    }
+
+    let ingresoSinIVA = precioEfectivo / (1 + iva);
+    let comSel = Number(document.getElementById("metodo").value);
+    ultimaGanancia = (ingresoSinIVA - (precioEfectivo * comSel) - costoTotal).toFixed(0);
+
+    texto += `<hr style="margin:10px 0; opacity:0.2;">`;
+    texto += `Ganancia Neta (Método Actual): <b>${moneda} ${Number(ultimaGanancia).toLocaleString()}</b><br>`;
+    texto += `<small>Comparativa por tarjeta/pasarela:</small><br><div style="font-size:12px; opacity:0.8;">`;
+    
+    // Comparativa dinámica para todos los métodos del país
+    metodosPorPais[pais].forEach(met => {
+        let g = ingresoSinIVA - (precioEfectivo * met.com) - costoTotal; 
+        texto += `${met.nombre}: ${moneda} ${Number(g.toFixed(0)).toLocaleString()}<br>`;
+    });
+    texto += `</div>`;
+    document.getElementById("resultado").innerHTML = texto;
+}
+
+function cargarHistorial(){
+    let tbody=document.querySelector("#tablaProductos tbody"); 
+    tbody.innerHTML=""; 
+    if(usuarioActivo && baseUsuarios[usuarioActivo]){
+        baseUsuarios[usuarioActivo].calculos.forEach(c=>{
+            tbody.innerHTML+=`<tr><td>${c.producto}</td><td>${c.pais}</td><td>$${Number(c.precio).toLocaleString()}</td><td>$${Number(c.ganancia).toLocaleString()}</td></tr>`;
+        });
+    }
+}
+
+function guardarProducto(){
+    if(!usuarioActivo){alert("Regístrate para guardar"); return;}
+    let n=document.getElementById("nombre").value || "Producto";
+    if(!ultimoPrecio){alert("Primero calcula"); return;}
+    baseUsuarios[usuarioActivo].calculos.push({producto:n, pais:document.getElementById("pais").value, precio:ultimoPrecio, ganancia:ultimaGanancia}); 
+    guardarUsuarios(); cargarHistorial(); alert("Guardado en la nube");
+}
+
+function limpiarHistorial(){
+    if(confirm("¿Borrar historial?")){
+        if(usuarioActivo) baseUsuarios[usuarioActivo].calculos=[]; 
+        guardarUsuarios(); cargarHistorial();
+    }
+}
+</script>
+</body>
+</html>
